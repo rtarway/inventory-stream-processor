@@ -25,7 +25,7 @@ jobs:
 
       - name: Upload OWASP dependency-check report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: owasp-dependency-check-report
           path: target/dependency-check-report.*
@@ -77,7 +77,7 @@ jobs:
 
       - name: Upload Trivy vulnerability reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-vulnerability-reports
           path: trivy-reports/
