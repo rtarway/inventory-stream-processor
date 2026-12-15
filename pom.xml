@@ -27,7 +27,7 @@
         <java.version>17</java.version>
         <!-- Kafka / Jackson versions come from Spring Boot BOM -->
         <cyclonedx-maven-plugin.version>2.9.1</cyclonedx-maven-plugin.version>
-        <dependency-check-maven.version>12.1.0</dependency-check-maven.version>
+        <dependency-check-maven.version>13.0.0</dependency-check-maven.version>
     </properties>
 
     <dependencyManagement>
