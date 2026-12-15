@@ -22,7 +22,7 @@ jobs:
         run: mvn -B verify
 
       - name: Upload CycloneDX SBOM (aggregate)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: target/classes/META-INF/sbom/application.cdx.json
