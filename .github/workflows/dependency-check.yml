@@ -22,3 +22,63 @@ jobs:
         run: mvn -B -Pdependency-check verify -DskipTests
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
+      - name: Upload OWASP dependency-check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-dependency-check-report
+          path: target/dependency-check-report.*
+          if-no-files-found: warn
+
+  sbom-and-docker-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Generate CycloneDX SBOM
+        run: mvn -B package -DskipTests
+
+      - uses: aquasecurity/setup-trivy@v0.3.1
+
+      - name: Scan CycloneDX SBOM and Docker base images
+        id: trivy-scan
+        run: |
+          mkdir -p trivy-reports
+          FAILED=0
+
+          echo "=== Scanning CycloneDX SBOM ==="
+          trivy sbom target/classes/META-INF/sbom/application.cdx.json \
+            --format json --output trivy-reports/sbom-vulns.json
+          if ! trivy sbom target/classes/META-INF/sbom/application.cdx.json \
+            --exit-code 1 --severity LOW,MEDIUM,HIGH,CRITICAL; then
+            FAILED=1
+          fi
+
+          IMAGES=$(grep -hE '^FROM ' api/Dockerfile processor/Dockerfile sink/Dockerfile \
+            | awk '{for (i=2; i<=NF; i++) if ($i !~ /^--/) {print $i; break}}' | sort -u)
+          for IMG in $IMAGES; do
+            SAFE_NAME=$(echo "$IMG" | tr '/:' '__')
+            echo "=== Scanning Docker base image: $IMG ==="
+            trivy image "$IMG" --format json \
+              --output "trivy-reports/image-${SAFE_NAME}.json"
+            if ! trivy image "$IMG" --exit-code 1 --severity LOW,MEDIUM,HIGH,CRITICAL; then
+              FAILED=1
+            fi
+          done
+
+          exit $FAILED
+
+      - name: Upload Trivy vulnerability reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-vulnerability-reports
+          path: trivy-reports/
+          if-no-files-found: warn
